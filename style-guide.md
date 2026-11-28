@@ -183,6 +183,32 @@ beside one of them is the thing to change, not a thing to add to. What
   whose failure you cannot scope — arbitrary input, a gate you did not write —
   not a blanket catch over code you could have reasoned about.
 
+## Outside In
+
+- Grubbery grows from the outside. A new power begins as an app at the edge
+  reaching for something it does not yet have, following an intention; the
+  reach makes demands of the shell and the kernel beneath it.
+- What proves fundamental is pushed inward and distilled. A concern that every
+  app at the edge turns out to share stops being the edge's — it settles into
+  the shell, then the kernel, smaller and sharper for being shared.
+- So grubbery is read from the outside in — one of the primary ways, and how
+  most will first meet it, because the edge motivates the why of the shell and
+  the kernel. The edge is where intention is legible; the inside is what the
+  edge's demands distilled into. To understand a kernel power, read what the
+  apps asked of it.
+- The outside must make its interface to the inside legible — warts and all. It
+  does not hide a rough edge or paper over a seam. It clarifies, groups and
+  layers the demand so plainly that healing the wart becomes almost obvious —
+  the fix it is asking for already visible in its shape.
+- Clarify, distill and compress what is there — but never hide. Compression
+  that puts a thing out of sight is not clarity; it is the loss of it.
+- Compress only as far as understanding holds. When a thing cannot be made
+  smaller without going vague — without leaving the reader a sense of something
+  missing — stop compressing and clarify instead.
+- This clarification is what makes the latent seams visible. A demand stated
+  plainly shows where it wants to be cut; a seam hidden in a tangle is obvious
+  once the tangle is named. Clarity is how the next cut reveals itself.
+
 ## Process and Emergence
 
 - Start with a small, concrete objective.
