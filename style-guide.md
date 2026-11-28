@@ -232,3 +232,39 @@ beside one of them is the thing to change, not a thing to add to. What
   read at the scale of a file — it cannot be named in a few words, its arms sit
   at unrelated levels, no two of them touch the same structure or the same
   process. Cut along those, and each piece takes a name that fits.
+
+## Marks
+
+- A mark is a type and the conversions that carry it to and from other types.
+  It declares a shape and how that shape crosses to another; it holds no
+  business logic — that stays in fibers and libraries.
+- Start generic. /mime, /txt and /json accept any shape, so they are where a
+  grub begins, before its shape is known. Reach for them until the shape
+  stabilises.
+- Introduce a specific mark when the shape has hardened and you want it
+  enforced. A specific mark is a validation boundary: data entering the
+  namespace under it is checked against its type, where a generic mark would
+  have taken anything. Specialising a mark moves validation out of every reader
+  and into the namespace, once.
+- Convert at the boundary and store the specific type. Read the generic mark a
+  request arrives as, convert to the hardened mark to keep it, so everything
+  downstream reads a validated value and never re-parses.
+- A mark that production data outlives, and whose shape will change, carries
+  its version in its type — a tagged union over the shapes it has had. A mark
+  expected to change without a version will strand its own data.
+- It expands only by adding a version, never by changing one in place. Any
+  shape change — even a single new field — is a new version in the union; the
+  versions it has had stay frozen, so every value ever written still loads, and
+  the reader widens to the new shape deliberately.
+- A mark carries conversions to the common types it is read as — /mime above
+  all, so it can be served over HTTP; /json for an API; /txt where a person
+  reads it. The conversion is part of the mark's contract, not the caller's
+  problem.
+- Conversions compose. When a mark's /mime is really json or text under the
+  hood, build it from the mark's own /json or /txt conversion, not a second
+  copy of the serialising logic. Each representation has one source of truth,
+  reused.
+- When a mark's conversion or manipulation logic outgrows a thin declaration,
+  pull it into a library dedicated to that type — an affordance over the type
+  (see Libraries). The mark stays a declaration and delegates; the library does
+  the work and improves under use.
