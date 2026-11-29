@@ -7,6 +7,11 @@
 - Every fiber reads as a stepwise sequence of instructions, each one at a
   single level of abstraction. A fiber that drops below its own level for a
   few lines has found a helper.
+- Indirection is not a level of abstraction. The switch holds the highest
+  level; each helper stands exactly one level down, and each of theirs one
+  lower again. An arm that holds its caller's own level — the process moved
+  behind a name — is a line to follow with no descent: the reader opens it
+  and arrives where they started.
 - A step is one line wherever it fits on one. A line carries a comment only
   where it needs one: a single `::` line directly above it, or a short note
   to its right where that reads cleaner. Don't number the steps; their order
@@ -93,7 +98,7 @@
   over, not to save the reader a `:face`.
 - The same holds for a helper that wraps a single expression used in one place:
   inline it, with a comment. A helper arm earns its name by being used more
-  than once, or by lifting a genuinely multi-line or lower-level chunk out of
+  than once, or by lifting a genuinely lower-level chunk out of
   its caller — a fiber that drops below its level for a few lines has found a
   helper, not one that names a single line.
 
