@@ -70,6 +70,21 @@
 - TBD: on-load migrations — how to change a `%fall`/`%over` row when live data
   already sits under it (a changed `%fall` row prunes).
 
+## Imports
+
+The imports open the file — what it is built from, read before its logic. Lay
+them out so the materials are legible at a glance.
+
+- One import per line. Group them by role, each group under a one-line `::`
+  header: the libraries the logic reasons with, the page's assets, the files it
+  ships. A lone import needs no group.
+- Each line takes a trailing `::` saying what it is or does, aligned down the
+  group — the role, not the path.
+- Order the groups by dependence: what the logic needs to think with first, then
+  what it serves.
+- `/<` for a library or built file, `/&` for a file baked in through a mark;
+  `=,` exposures follow the imports they open.
+
 ## Order
 
 - The main sequence comes first: high-level, structured, skimmable. Reading it
@@ -184,6 +199,19 @@
 - Incomprehensible to someone who did not write it means wrong.
 - The test: could someone six months from now understand what this does and
   why it is shaped this way, knowing nothing about when or how it was written?
+
+### Header
+
+The comment at the top of the file is read first, and gives the whole shape
+before any code. It is the one block allowed to run long.
+
+- Open with a one-line title: what the file is.
+- Then orient the reader: what it does, the few shapes they need to follow it
+  (the request and the answer, the state it keeps), and the contract — how the
+  outside uses it, and why the hard choices are the way they are.
+- Enough to read the code without surprise, no more. A mechanism only one arm
+  needs stays with that arm, not the header.
+- The Prose rules still hold: plain, no history, explain don't restate.
 
 ## Deprecated
 
