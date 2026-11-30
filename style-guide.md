@@ -222,6 +222,13 @@ before any code. It is the one block allowed to run long.
   builds the road through a `+walk` arm on its own `+fc` core (see Canonical),
   keeping the depth-from-`here` logic local instead of in the io. Migrate the
   callers; don't add new ones.
+- A hardcoded relative road — a depth literal like `[%| 1 %& / 'file']` — is
+  deprecated for the same reason: the depth is written by hand, so it silently
+  breaks the moment the grub moves to another level. Build the road through
+  `+walk` on `+fc`, which takes the depth from `here`. This holds for a request
+  fiber serving HTTP too: it reaches the nexus's own files with `+walk` like
+  any other fiber, so neither a depth literal nor an absolute `here:sh` road is
+  needed. Migrate the callers; don't add new ones.
 
 ## Canonical
 
