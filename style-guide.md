@@ -220,6 +220,28 @@ beside one of them is the thing to change, not a thing to add to. What
   wherever the fiber runs, no depth literals. Only fibers that need the
   context go in `+fc`; pure helpers stay out.
 
+## Aligning Existing Code
+
+Bringing code into this guide is a pass, and the pass runs outside-in — the
+order the code is read and this guide is layered. Fix the shape before the
+surface: the big illegibilities hide at the top of the hierarchy, and a comment
+perfected on a line a restructuring later deletes is wasted.
+
+- Read the whole thing first. Understand what it does before changing a line.
+- Structure first (Layers, On-load). Does each on-file case read as its own
+  process, or delegate it to a one-call arm? Does on-load read as the nexus's
+  anatomy? Is the data model sound? The largest levers are here.
+- Then the canonical patterns. Drop the deprecated, reach for the settled way —
+  `+fc`/`walk` for roads, `+jo` for json, the earned affordances.
+- Then order and grouping — arms in reach order, grouped by what drives them.
+- Then flow — the switch structure, no functions inline, data built where used.
+- Then comments and docs — the header accurate, one note per step, no claim the
+  code does not keep.
+- Nits last — whitespace, a redundant `::`. Swept up in passing, never the entry
+  point. Start a pass on a stray space and you never reach the shape.
+- Take the first issue in this order, not the first in line order. Fix it, then
+  read again from the top — a structural change rewrites what sits below it.
+
 ## Outside In
 
 - Grubbery grows from the outside. A new power begins as an app at the edge
