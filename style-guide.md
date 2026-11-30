@@ -53,6 +53,23 @@
   expression that uses it is found by no one, and written twice when two places
   need it.
 
+## On-load
+
+- `++ on-load` lays out the nexus's grubs as a `bole`. Read top to bottom, it
+  should give the shape of the nexus and how that shape serves its function.
+- One row per grub, one line, with a trailing `::` saying what it is.
+- Data a row holds is built by a named helper — `(resolve-providers conf)`,
+  `defaults:esp`, `(as-json:loader ...)` — not assembled inline, so the row
+  stays short: the row is what, the helper is how.
+- Group the rows by what they are for, each group under a one-line header
+  (text, bare `::`, then the rows). Layer the groups so the nexus's own
+  machinery leads and setup, observability and permissions follow — the
+  reading order is the sense the reader takes away.
+- Uncluttered, the bole is the nexus's anatomy: a reader learns what it is and
+  does from the layout alone.
+- TBD: on-load migrations — how to change a `%fall`/`%over` row when live data
+  already sits under it (a changed `%fall` row prunes).
+
 ## Order
 
 - The main sequence comes first: high-level, structured, skimmable. Reading it
@@ -173,6 +190,10 @@
 - `+rise-wait` does nothing. `prod` is always `~`, so every call falls
   straight through. It reads like crash recovery, which is why it survives.
   Drop the line; don't add new ones.
+- `nex-road:io` is deprecated. A fiber that reaches a grub off its own case
+  builds the road through a `+walk` arm on its own `+fc` core (see Canonical),
+  keeping the depth-from-`here` logic local instead of in the io. Migrate the
+  callers; don't add new ones.
 
 ## Canonical
 
@@ -187,6 +208,17 @@ beside one of them is the thing to change, not a thing to add to. What
   the cast, a `~` for an absent field. `+mole` and `+mule` are for running code
   whose failure you cannot scope — arbitrary input, a gate you did not write —
   not a blanket catch over code you could have reasoned about.
+- A fiber that needs to know where or what it is — its position in the nexus
+  (`here`, the rail) or the mark of the grub it runs on (`blot`) — takes them
+  from the on-file args, never from an absolute path (a nexus cannot assume
+  where the shell mounted it). Collect such fibers into an `+fc` ("on-file
+  core") door sampled on those args, `|_ [here=rail:tarball =blot:tarball]`,
+  which on-file binds once — `=/ fc ~(. fc [rail blot])` — and calls as
+  `arm:fc`. For a fiber that reaches a grub off its own case, give `+fc` a
+  `+walk` arm — `|=(=lane:tarball [%| (lent path.here) lane])` — and build
+  every road as `(walk <lane>)`: the ups come from `here`, so it is right
+  wherever the fiber runs, no depth literals. Only fibers that need the
+  context go in `+fc`; pure helpers stay out.
 
 ## Outside In
 
