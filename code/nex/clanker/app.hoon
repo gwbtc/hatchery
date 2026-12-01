@@ -129,10 +129,14 @@
       [%over %| /tools (seed-tools:nex-tools coll-tools)]
       [%fall %| /requests empty-dir:loader]
       [%fall %| /projects empty-dir:loader]
-      ::  the grubbery clanker: the kernel self-editing tools, a wide weir.
-      ::  Seeded without the proxy roads resolved (on-load cannot peek);
-      ::  +sand-clanker re-sands it on every send.
-      [%fall %| [%projects %'grubbery.clanker' ~] (clanker-bole 'grubbery' 'kernel' grubbery-system (kernel-weir ~) ~)]
+      ::  the grants: one host-written file per clanker, outside the clanker's
+      ::  own tree, so a clanker cannot widen its own reach. Empty at birth;
+      ::  the sand pass reads it, defaulting every clanker that has no grant.
+      [%fall %| /weirs empty-dir:loader]
+      ::  the grubbery clanker: kernel self-editing TOOLS, but the default
+      ::  weir until a grant is written for it under /weirs -- the kernel
+      ::  self-editor starts sandboxed and must be granted its reach.
+      [%fall %| [%projects %'grubbery.clanker' ~] (clanker-bole 'grubbery' 'kernel' grubbery-system (default-weir ~) ~)]
       ::  the assistant the plain page opens: the same kernel tools, a
       ::  prompt that explains the ship rather than its source
       [%fall %| [%projects %assistant ~] empty-dir:loader]
@@ -342,7 +346,7 @@
 ::
 ++  assistant-bole
   ^-  bole:tarball
-  =/  b=bole:tarball  (clanker-bole 'groundwire' 'kernel' assistant-system (kernel-weir ~) ~)
+  =/  b=bole:tarball  (clanker-bole 'groundwire' 'kernel' assistant-system (default-weir ~) ~)
   %+  ~(put bo:tarball b)  [/ %'meta.json']
   [[/ %json] (pairs:enjs:format ~[['title' s+'Groundwire Assistant']])]
 ::
@@ -416,25 +420,25 @@
   ?~  all  (pure:m (flop out))
   ;<  got=(unit lane:tarball)  bind:m  (resolve-link:io link.i.all)
   $(all t.all, out ?.(?=([~ %| *] got) out [p.u.got out]))
-::  +config-weir: a clanker's weir from its config: the kernel set for
-::  bundle "kernel", the default otherwise, plus the extra roads the
-::  config grants it (config.json "roads": {"peek": [...], "make": [...],
-::  "poke": [...]}), each as the host spelled it: "/dir/" for a subtree,
+::  +grant-weir: a clanker's weir from its grant (the host-written file
+::  under /weirs, outside the clanker). base "kernel" gives the kernel set,
+::  "default" the default; roads {"peek":[...], "make":[...], "poke":[...]}
+::  add to it, each as the host spelled it: "/dir/" for a subtree,
 ::  "/dir/file" for one grub, or named, "@app/dir/", resolved through
 ::  /sys/link now. A named road whose app is not linked is left out. Set
 ::  again on every cause, so a moved name is followed (+sand-watch).
 ::
-++  config-weir
-  |=  [cfg=json prox=(list path)]
+++  grant-weir
+  |=  [grant=json prox=(list path)]
   =/  m  (fiber:fiber:nexus ,weir:tarball)
   ^-  form:m
   =/  base=weir:tarball
-    ?:(=('kernel' (jstr:clanker cfg 'bundle')) (kernel-weir prox) (default-weir prox))
+    ?:(=('kernel' (jstr:clanker grant 'base')) (kernel-weir prox) (default-weir prox))
   =/  spelled
     |=  key=@t
     ^-  (list @t)
-    ?.  ?=([%o *] cfg)  ~
-    =/  rj  (~(get by p.cfg) 'roads')
+    ?.  ?=([%o *] grant)  ~
+    =/  rj  (~(get by p.grant) 'roads')
     ?.  ?=([~ %o *] rj)  ~
     =/  pj  (~(get by p.u.rj) key)
     ?.  ?=([~ %a *] pj)  ~
@@ -450,11 +454,11 @@
   ;<  peek=(list road:tarball)  bind:m  (roads (spelled 'peek'))
   ;<  make=(list road:tarball)  bind:m  (roads (spelled 'make'))
   ;<  poke=(list road:tarball)  bind:m  (roads (spelled 'poke'))
-  ::  every name the config refers to, in its roads or as its repo, is
-  ::  one the clanker's own tools resolve too, by peeking its link: a
-  ::  named road is granted together with the name it is looked up by
+  ::  every name a granted road refers to is one the clanker's own tools
+  ::  resolve too, by peeking its link: a named road is granted together
+  ::  with the name it is looked up by
   =/  links=(list road:tarball)
-    %+  murn  (weld (spelled 'peek') (weld (spelled 'make') (weld (spelled 'poke') ~[(jstr:clanker cfg 'repo')])))
+    %+  murn  (weld (spelled 'peek') (weld (spelled 'make') (spelled 'poke')))
     |=  s=@t
     ^-  (unit road:tarball)
     =/  t=tape  (trip s)
@@ -562,7 +566,7 @@
     ?:((lien wires |=(w=wire =(w wire.u.in))) [%done ~] [%skip ~])
   ==
 ::  +sand-all: every clanker in the collection, at any depth, sanded
-::  from its config with the proxy as it resolves now. Runs in sand.sig's
+::  from its grant with the proxy as it resolves now. Runs in sand.sig's
 ::  fiber, at the collection root (up 0). all=%.n sands only clankers
 ::  that have no weir yet; all=%.y every one (an alias moved).
 ++  sand-all
@@ -590,20 +594,23 @@
           ?=(^ weir.u.fil.ball.cv)
       ==
     ?:  &(!all sanded)  $(clankers t.clankers)
-    ;<  cfg=json  bind:m  (read-json [%| 0 %& (welp /projects i.clankers) %'config.json'])
-    ;<  w=weir:tarball  bind:m  (config-weir cfg anth)
+    ;<  grant=json  bind:m  (read-json [%| 0 %& (welp /weirs (snip i.clankers)) (rear i.clankers)])
+    ;<  w=weir:tarball  bind:m  (grant-weir grant anth)
     ;<  ~  bind:m  (sand:io dir `w)
+    ;<  ~  bind:m  (over:io [%| 0 %& (welp /projects i.clankers) %'grant.json'] [[/ %json] grant])
     $(clankers t.clankers)
   $(todo (weld t.todo kids))
-::  +sand-clanker: (re)set one clanker's weir from its config with the
+::  +sand-clanker: (re)set one clanker's weir from its grant with the
 ::  proxy as it resolves now, when it is made.
 ++  sand-clanker
-  |=  [proj=path cfg=json]
+  |=  proj=path
   =/  m  (fiber:fiber:nexus ,~)
   ^-  form:m
   ;<  anth=(list path)  bind:m  proxy-roots
-  ;<  w=weir:tarball  bind:m  (config-weir cfg anth)
-  (sand:io [%| 1 %| (welp /projects proj)] `w)
+  ;<  grant=json  bind:m  (read-json [%| 1 %& (welp /weirs (snip proj)) (rear proj)])
+  ;<  w=weir:tarball  bind:m  (grant-weir grant anth)
+  ;<  ~  bind:m  (sand:io [%| 1 %| (welp /projects proj)] `w)
+  (over:io [%| 1 %& (welp /projects proj) %'grant.json'] [[/ %json] grant])
 ::  +handle-poke: the collection's poke protocol, for other apps (forge
 ::  makes a repo's clanker this way) and for tools. One action for now:
 ::    {action:'ensure', parent, name, bundle?, system?, repo?,
@@ -638,38 +645,49 @@
     (cull:io [%| 0 %| dir])
   =/  bundle=@t  =/(b=@t (jstr:clanker jon 'bundle') ?:(=('' b) 'default' b))
   =/  system=@t  (jstr:clanker jon 'system')
+  ::  the host's roads define the clanker's reach; they live in the grant
+  ::  under /weirs, outside the clanker, never in its config
+  =/  roads=(unit json)  ?.(?=([%o *] jon) ~ (~(get by p.jon) 'roads'))
+  =/  grant=json
+    %-  pairs:enjs:format
+    :~  ['base' s+?:(=('kernel' bundle) 'kernel' 'default')]
+        ['roads' (fall roads [%o ~])]
+    ==
   =/  extra=(list [@t json])
     =/  repo=@t  (jstr:clanker jon 'repo')
-    =/  roads=(unit json)  ?.(?=([%o *] jon) ~ (~(get by p.jon) 'roads'))
     =/  conf=(unit json)  ?.(?=([%o *] jon) ~ (~(get by p.jon) 'config'))
     ;:  weld
       ?:(=('' repo) ~ ~[['repo' s+repo]])
-      ?~(roads ~ ~[['roads' u.roads]])
       ?.(?=([~ %o *] conf) ~ ~(tap by p.u.conf))
     ==
-  ::  the category dirs along parent
+  ::  the category dirs along parent, in both /projects and /weirs
   ;<  ~  bind:m
     =/  mu  (fiber:fiber:nexus ,~)
-    =/  at=path  /projects
+    =/  at=path  ~
     =/  rest=path  parent
     |-  ^-  form:mu
     ?~  rest  (pure:mu ~)
     =/  here=path  (snoc at i.rest)
-    ;<  v=view:nexus  bind:mu  (peek:io [%| 0 %| here] ~)
+    ;<  pv=view:nexus  bind:mu  (peek:io [%| 0 %| (welp /projects here)] ~)
     ;<  ~  bind:mu
-      ?:  ?=([%ball *] v)  (pure:mu ~)
-      (make:io [%| 0 %| here] &+empty-dir:loader)
+      ?:  ?=([%ball *] pv)  (pure:mu ~)
+      (make:io [%| 0 %| (welp /projects here)] &+empty-dir:loader)
+    ;<  wv=view:nexus  bind:mu  (peek:io [%| 0 %| (welp /weirs here)] ~)
+    ;<  ~  bind:mu
+      ?:  ?=([%ball *] wv)  (pure:mu ~)
+      (make:io [%| 0 %| (welp /weirs here)] &+empty-dir:loader)
     $(at here, rest t.rest)
-  ::  the clanker: made with its config, prompt and weir; or, existing,
-  ::  its host fields folded into its config and its weir re-sanded
+  ::  the clanker: made with its config and prompt; its weir comes from the
+  ::  grant we just wrote, and the grant.json reflection is written beside it
   =/  proj=path  (snoc parent (crip "{(trip name)}.clanker"))
   =/  dir=path  (welp /projects proj)
+  =/  weir-road=road:tarball  [%| 0 %& (welp /weirs (snip proj)) (rear proj)]
   ;<  anth=(list path)  bind:m  proxy-roots
+  ;<  ~  bind:m  (over:io weir-road [[/ %json] grant])
+  ;<  w=weir:tarball  bind:m  (grant-weir grant anth)
   ;<  dv=view:nexus  bind:m  (peek:io [%| 0 %| dir] ~)
   ;<  ~  bind:m
     ?.  ?=([%ball *] dv)
-      =/  cfg=json  (clanker-config name bundle extra)
-      ;<  w=weir:tarball  bind:m  (config-weir cfg anth)
       (make:io [%| 0 %| dir] &+(clanker-bole name bundle system w extra))
     =/  cfg-road=road:tarball  [%| 0 %& dir %'config.json']
     ;<  cur=json  bind:m  (read-json cfg-road)
@@ -678,8 +696,8 @@
       %-  ~(gas by ?:(?=([%o *] cur) p.cur *(map @t json)))
       [['bundle' s+bundle] extra]
     ;<  ~  bind:m  (over:io cfg-road [[/ %json] merged])
-    ;<  w=weir:tarball  bind:m  (config-weir merged anth)
     (sand:io [%| 0 %| dir] `w)
+  ;<  ~  bind:m  (over:io [%| 0 %& dir %'grant.json'] [[/ %json] grant])
   ::  the recipes the host ships, each with its files, made if missing
   ;<  ~  bind:m
     =/  rs=(list json)
