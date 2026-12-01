@@ -257,12 +257,31 @@ beside one of them is the thing to change, not a thing to add to. What
 
 ## Aligning Existing Code
 
-Bringing code into this guide is a pass, and the pass runs outside-in — the
-order the code is read and this guide is layered. Fix the shape before the
-surface: the big illegibilities hide at the top of the hierarchy, and a comment
-perfected on a line a restructuring later deletes is wasted.
+Bringing code into this guide is a pass that moves structure and keeps
+behavior — a refactor, not a rewrite. It runs outside-in: fix the shape before
+the surface, because the big illegibilities hide at the top of the hierarchy,
+and a comment perfected on a line a later restructuring deletes is wasted.
 
-- Read the whole thing first. Understand what it does before changing a line.
+- Read the whole thing first, inside and out. The will and intention of the
+  nexus is held by the whole; you cannot place the top level right without
+  having seen all of it.
+- Get the top level right first: on-load and on-file, at the right level of
+  abstraction, until the will of the whole nexus is articulated from them
+  alone. Settling them rewrites what sits below, so they come before anything
+  underneath.
+- Behavior is the invariant. Every adjustment compiles and does the same thing,
+  and each is tested to prove it inert — you are moving where the seams fall,
+  not what the machine does.
+- The exception is a bug. When an adjustment uncovers behavior that betrays the
+  nexus's intention, follow the intention and fix it. The will of the whole is
+  what the pass preserves; exact behavior is its proxy only until the two
+  diverge.
+- Then descend. Each helper and library is its own machine: clean it by this
+  same process — its own top level first, the same tested, behavior-preserving
+  steps. The seam rule recursed, one layer down.
+
+Within each machine the pass runs in this order:
+
 - Structure first (Layers, On-load). Does each on-file case read as its own
   process, or delegate it to a one-call arm? Does on-load read as the nexus's
   anatomy? Is the data model sound? The largest levers are here.
