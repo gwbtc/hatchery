@@ -58,11 +58,8 @@
 /&  prompts-raw  /nex/clanker/prompts/
 ::  the skills every clanker starts with, seeded into its skills/ once
 /&  skills-raw  /nex/clanker/skills/
-/&  bundle         /lib/clanker-bundle/
-/&  kernel-bundle  /lib/clanker-kernel-bundle/
-/&  repo-bundle    /lib/clanker-repo-bundle/
-/&  build-bundle   /lib/clanker-build-bundle/
-/&  trip-bundle    /lib/clanker-trip-bundle/
+::  the tool bundles, for baking a nested clanker's tools when it is spawned
+/<  ctools  /lib/clanker-tools.hoon
 =<  ^-  nexus:nexus
     |%
     ++  on-load
@@ -102,13 +99,10 @@
           ::  drops any directory its rows do not cover, so this row is what
           ::  lets a clanker's files survive a reload
           [%fall %| /files empty-dir:loader]
-          ::  the tools nexus: its directory (the neck) seeded once, so
-          ::  its runs/ (the record of every tool call, what +call-tool
-          ::  resumes from after a reload) survive a reload; its CODE
-          ::  overwritten from the bundle every load, so a bundle change
-          ::  reaches it
-          [%fall %| /tools (tools-dir (bundle-of ball))]
-          [%over %| /tools/code (tools-code (bundle-of ball))]
+          ::  the tools nexus: whoever built this clanker put it here; the
+          ::  clanker does not seed or choose its own tools. %fall preserves
+          ::  what is there -- the tools and their runs/ -- across reloads.
+          [%fall %| /tools empty-dir:loader]
       ==
     ::
     ++  on-file
@@ -155,53 +149,7 @@
   %-  pairs:enjs:format
   :~  ['model' s+'claude-sonnet-4-6']
       ['max_tokens' (numb:enjs:format 4.096)]
-      ['bundle' s+'default']
   ==
-::  +bundle-of: config.json's "bundle" as it sits in the ball at load.
-++  bundle-of
-  |=  =ball:tarball
-  ^-  @t
-  ?~  fil.ball  'default'
-  =/  got  (~(get by contents.u.fil.ball) %'config.json')
-  ?~  got  'default'
-  =/  res  (mule |.(!<(json (need-vase:tarball sang.u.got))))
-  ?:  ?=(%| -.res)  'default'
-  =/  b=@t  (jstr:clanker p.res 'bundle')
-  ?:(=('' b) 'default' b)
-::  +tools-bole: the tools nexus mount, seeded from the default bundle and,
-::  on top of it, the bundle config.json names: "kernel" = the grubbery
-::  self-editing tools; "repo" = tools that read one git checkout (the
-::  repo config.json points at, within the weir the host set).
-++  tools-bole
-  |=  which=@t
-  ^-  bole:tarball
-  =/  base=bole:tarball  (seed-tools:nex-tools bundle)
-  ?:  =('kernel' which)
-    (merge-boles:nex-tools base (seed-tools:nex-tools kernel-bundle))
-  ?:  =('repo' which)
-    (merge-boles:nex-tools base (seed-tools:nex-tools repo-bundle))
-  ::  "build" = the repo set plus the tools that change the checkout and
-  ::  drive its git lane (write, edit, git); which chats may use those is
-  ::  the policy's business (tools.json), the weir's what they may reach
-  ?:  =('build' which)
-    %+  merge-boles:nex-tools
-      (merge-boles:nex-tools base (seed-tools:nex-tools repo-bundle))
-    (seed-tools:nex-tools build-bundle)
-  ::  "trip" = the itinerary tools: the document by field, the attachments,
-  ::  geocoding; the trip dir is the config's "repo"
-  ?:  =('trip' which)
-    (merge-boles:nex-tools base (seed-tools:nex-tools trip-bundle))
-  base
-::  +tools-dir: the tools nexus directory alone (its neck, no contents);
-::  +tools-code: its code nexus, the bundle's tools.
-++  tools-dir
-  |=  which=@t
-  ^-  bole:tarball
-  [fil:(tools-bole which) ~]
-++  tools-code
-  |=  which=@t
-  ^-  bole:tarball
-  (~(got by dir:(tools-bole which)) %code)
 ::  +serve: the main.sig poke loop, the clanker's front door. Every poke
 ::  names a chat ({chat, message}; {action, chat, ...}), and the chat's
 ::  own process, chats/<c>/turn.sig, runs it: the poke is forwarded there
@@ -1312,7 +1260,7 @@
   =/  mu  (fiber:fiber:nexus ,~)
   ;<  ~  bind:m
     ?:  ?=([%ball *] dv)  (pure:mu ~)
-    =/  b=bole:tarball  [`[`[/clanker %agent] ~ %.n ~] ~]
+    =/  b=bole:tarball  [`[`[/clanker %agent] ~ %.n ~] (malt ~[[%tools (tools-bole:ctools 'default')]])]
     =.  b  (~(put bo:tarball b) [/ %'config.json'] [[/ %json] default-config])
     =.  b  (~(put bo:tarball b) [/prompts %'main.md'] [[/ %mime] [/text/markdown (as-octs:mimes:html sys)]])
     (make:io (nex-road:io rail [%| dir]) &+b)

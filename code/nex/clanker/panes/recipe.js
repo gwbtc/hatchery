@@ -24,6 +24,22 @@ export const panes = (function () {
   // is part of its shape and each is drawn in its own colour
   var TERM = { done: 1, abort: 1, ask: 1 };
   var SELF = { self: 1, stay: 1 };
+  // the steps in topological order: a DFS from start, each step before the
+  // ones its forward arrows reach, back-edges (loops, redos) left as such.
+  // Falls back to listing any step unreachable from start after the rest.
+  function topo(recipe) {
+    var steps = recipe.steps || {}, out = [], mark = {};
+    function visit(n) {
+      if (!steps[n] || mark[n]) return;
+      mark[n] = 1;
+      var nx = steps[n].next || {};
+      Object.keys(nx).forEach(function (to) { if (!SELF[to] && steps[to] && mark[to] !== 1) visit(to); });
+      mark[n] = 2; out.push(n);
+    }
+    if (recipe.start && steps[recipe.start]) visit(recipe.start);
+    Object.keys(steps).forEach(function (n) { if (!mark[n]) visit(n); });
+    return out.reverse();
+  }
 
   function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
   // an aim is [title, '', ...description]: the first line is the label
@@ -89,7 +105,7 @@ export const panes = (function () {
   // graph.js is the vendored bundle: dagre, cytoscape, and the adapter that
   // joins them. Loaded once, lazily: only a pane that actually draws a
   // recipe pays for it.
-  var GRAPH_URL = '/grubbery/ball/apps/explorer.explorer/graph.js';
+  var GRAPH_URL = '/grubbery/ball/apps/shell/ui/explorer/graph.js';
   var graphReady = null;
   function loadGraph() {
     if (graphReady) return graphReady;
@@ -295,7 +311,7 @@ export const panes = (function () {
         side.appendChild(bar);
       }
 
-      var order = Object.keys(recipe.steps);
+      var order = topo(recipe);
       order.forEach(function (name) {
         var st = recipe.steps[name], cap = cp[name] || {};
         var card = el('div', 'card');

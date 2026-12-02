@@ -11,6 +11,9 @@
 //               own prompt, as a form. args {proj, chat?}
 //   config      which endpoint answers a clanker and with which model,
 //               as a form over the provider registry. args {proj}
+//   grant       a clanker's sandbox source (/weirs/<cat>/<name>.clanker):
+//               its base and the roads it may reach, by @alias, as JSON.
+//               Saving rewrites the file and re-sands the weir. args {proj}
 export const panes = (function () {
   'use strict';
   var API = '/grubbery/clanker';
@@ -497,6 +500,47 @@ export const panes = (function () {
     return handle;
   }
 
+  // ---- grant: the clanker's sandbox source (/weirs/<cat>/<name>.clanker) ----
+  // {base, roads}: base is 'default' or 'kernel' (the reach every clanker,
+  // or the kernel clanker, starts with), roads the extra reach by @alias.
+  // The file lives beside the clanker under /weirs, not in it; saving POSTs
+  // it back and the collection re-sands the weir, so an edit takes at once.
+  function mountGrant(root, opts) {
+    css();
+    var proj = opts.args && typeof opts.args.proj === 'string' ? opts.args.proj : null;
+    root.innerHTML = ''; root.classList.add('ck');
+    var dead = false, dirty = false;
+    var handle = { destroy: function () { dead = true; root.innerHTML = ''; root.classList.remove('ck'); }, onUpdate: function () { load(); } };
+    if (!proj) { root.appendChild(el('div', 'ck-err', 'no clanker here')); return handle; }
+    var box = el('div', 'ck-rec');
+    box.appendChild(el('h2', null, short(proj) + ' · grant'));
+    box.appendChild(el('div', 'extra', 'This clanker’s sandbox: base (default | kernel) and the roads it may reach, by @alias. Saving rewrites it under /weirs and re-sands the weir.'));
+    var src = el('textarea'); src.spellcheck = false;
+    var lb = el('label', 'grow'); lb.appendChild(el('span', null, 'grant (weirs/…/' + short(proj) + '.clanker)')); lb.appendChild(src); box.appendChild(lb);
+    var foot = el('div', 'foot'), save = el('button', null, 'save'), note = el('span', 'note', '');
+    foot.appendChild(save); foot.appendChild(note); box.appendChild(foot);
+    root.appendChild(box);
+    src.addEventListener('input', function () { dirty = true; note.textContent = 'unsaved changes'; });
+    var cur = null;
+    function fill() { if (dirty || cur == null) return; src.value = JSON.stringify(cur, null, 2); }
+    function load() {
+      if (dead) return;
+      get(API + '/api/grant?path=' + encodeURIComponent(proj)).then(function (j) { if (!dead) { cur = (j && j.grant) || {}; fill(); } }, function (e) { if (!dead) note.textContent = 'could not load: ' + e.message; });
+    }
+    function doSave() {
+      var grant;
+      try { grant = JSON.parse(src.value); } catch (e) { note.textContent = 'not valid JSON: ' + e.message; return; }
+      save.disabled = true; note.textContent = 'saving…';
+      post('/api/grant', { path: proj, grant: grant })
+        .then(function () { dirty = false; note.textContent = 'saved · re-sanded'; load(); }, function (e) { note.textContent = 'save failed: ' + e.message; })
+        .then(function () { save.disabled = false; });
+    }
+    save.addEventListener('click', doSave);
+    box.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); doSave(); } });
+    load();
+    return handle;
+  }
+
   // ---- tools: the tool policy (tools.json), the clanker's or one chat's ----
   // One row per tool the clanker's tools nexus holds: its verdict here
   // (inherit the default, allow, ask, deny). A chat's policy sits over the
@@ -703,5 +747,6 @@ export const panes = (function () {
     'chats': { label: 'Chats', mount: mountChats },
     'record': { label: 'Prompt', mount: mountRecord },
     'config': { label: 'Config', mount: mountConfig },
+    'grant': { label: 'Grant', mount: mountGrant },
   };
 })();

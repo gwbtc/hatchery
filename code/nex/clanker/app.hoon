@@ -25,6 +25,7 @@
 ::
 /<  clanker    /lib/clanker.hoon
 /<  nex-tools  /lib/tools.hoon
+/<  ctools     /lib/clanker-tools.hoon
 ::  the collection's own tools nexus: clankers, chat_status, send,
 ::  resolve, stop, ensure (what the page's api does, for a tool caller)
 /&  coll-tools  /lib/clanker-collection-bundle/
@@ -262,6 +263,16 @@
       :-  ~['config']
       %^  pane  'config'  panes
       [proj ~[(fol './projects/{1}/{2}.clanker/config.json' & |)]]
+      ::  the grant: this clanker's sandbox source, {base, roads} with
+      ::  @aliases -- the host-written file under /weirs the collection sands
+      ::  from, edited through /api/grant which rewrites it and re-sands the
+      ::  weir. Anchored on the clanker's grant.json (the reflection it reads)
+      ::  so it opens as a tab, but it is the /weirs source that is followed
+      ::  and written, never grant.json.
+      %^  rul  'projects/**/*.clanker/grant.json'  'file'
+      :-  ~['grant']
+      %^  pane  'grant'  panes
+      [proj ~[(fol './weirs/{1}/{2}.clanker' & |)]]
       %^  rul  cfg  'file'
       :-  ~['record']
       %^  pane  'record'  panes
@@ -361,7 +372,9 @@
   =/  prompts=bole:tarball
     :-  `[~ ~ %.n (malt ~[[%'main.md' [[[/ %mime] [/text/markdown (as-octs:mimes:html system)]] %.n]]])]
     ~
-  [`[`[/clanker %agent] `weir %.n files] (malt ~[[%prompts prompts]])]
+  =/  dir=(map @ta bole:tarball)  (~(put by *(map @ta bole:tarball)) %prompts prompts)
+  =.  dir  (~(put by dir) %tools (tools-bole:ctools bundle))
+  [`[`[/clanker %agent] `weir %.n files] dir]
 ::  +default-weir: what any clanker may reach outside its own tree: time,
 ::  the model proxy. Its own tree, its tools and its nested clankers are
 ::  inside it and need no grant, with one exception: a peek at the
@@ -800,6 +813,8 @@
 ::    GET  /api/tree                     the whole collection as {dirs, files}
 ::    GET  /api/record?path=             a clanker's config + system prompt
 ::    POST /api/record {path, system, model, max_tokens}
+::    GET  /api/grant?path=              a clanker's grant (its sandbox source)
+::    POST /api/grant {path, grant}      writes it under /weirs, re-sands the weir
 ::    GET  /api/log?path=&chat=          one chat's event log
 ::    POST /api/send {path, chat, message}      -> pokes that clanker
 ::    POST /api/stop {path, chat}               -> interrupts that clanker
@@ -949,6 +964,40 @@
       %-  over:io
       :-  [%| 1 %& (welp /projects (snoc u.proj %prompts)) %'main.md']
       [[/ %mime] [/text/markdown (as-octs:mimes:html p.u.s)]]
+    (send-json eyre-id '{"ok":true}')
+  ::  the grant: the sandbox source the collection sands from, the file
+  ::  under /weirs beside the clanker (not in it). GET reads it, defaulting
+  ::  to {} for a clanker never granted; POST writes it and re-sands, so an
+  ::  edited reach takes hold at once.
+  ?:  ?&(=(%'GET' method) =([%api %grant ~] suffix))
+    =/  proj=(unit path)  (parse-proj (arg 'path'))
+    ?~  proj  (bad eyre-id 'path required')
+    ;<  grant=json  bind:m  (read-json [%| 1 %& (welp /weirs (snip u.proj)) (rear u.proj)])
+    %+  send-json  eyre-id
+    %-  en:json:html
+    (pairs:enjs:format ~[['path' s+(spat u.proj)] ['grant' grant]])
+  ?:  ?&(=(%'POST' method) =([%api %grant ~] suffix))
+    =/  proj=(unit path)  (parse-proj (jarg 'path'))
+    ?~  proj  (bad eyre-id 'path required')
+    =/  g=(unit json)  ?.(?=([%o *] body) ~ (~(get by p.body) 'grant'))
+    ?~  g  (bad eyre-id 'grant required')
+    ;<  cv=view:nexus  bind:m  (peek:io [%| 1 %| (welp /projects u.proj)] ~)
+    ?.  ?=([%ball *] cv)  (bad eyre-id 'no such clanker')
+    ::  the /weirs category dirs along the clanker's parent, made if absent
+    ;<  ~  bind:m
+      =/  mu  (fiber:fiber:nexus ,~)
+      =/  at=path  ~
+      =/  rest=path  (snip u.proj)
+      |-  ^-  form:mu
+      ?~  rest  (pure:mu ~)
+      =/  here=path  (snoc at i.rest)
+      ;<  wv=view:nexus  bind:mu  (peek:io [%| 1 %| (welp /weirs here)] ~)
+      ;<  ~  bind:mu
+        ?:  ?=([%ball *] wv)  (pure:mu ~)
+        (make:io [%| 1 %| (welp /weirs here)] &+empty-dir:loader)
+      $(at here, rest t.rest)
+    ;<  ~  bind:m  (over:io [%| 1 %& (welp /weirs (snip u.proj)) (rear u.proj)] [[/ %json] u.g])
+    ;<  ~  bind:m  (sand-clanker u.proj)
     (send-json eyre-id '{"ok":true}')
   ::  the tool policy editor's data: the tool names this clanker's tools
   ::  nexus holds, its tools.json (null when none) and, with chat=, that
