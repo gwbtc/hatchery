@@ -448,6 +448,7 @@
     (say frags %'tool-step' ~)
     :~  ['target' 'string' (say frags %'tool-step-target' ~)]
         ['note' 'string' (say frags %'tool-step-note' ~)]
+        ['pad' 'string' (say frags %'tool-step-pad' ~)]
     ==
     ~['target']
   ==
@@ -467,6 +468,10 @@
   ?~  rcf  (pure:m `[s+(say frags %'recipe-missing' ~) 'error'])
   =/  e=(each state:rcp-lib @t)  (move:rcp-lib u.rcf i.held target)
   ?:  ?=(%| -.e)  (pure:m `[s+p.e 'refused'])
+  ::  the agent's working notes for this frame, carried in its state: kept
+  ::  frozen while it descends into a sub-recipe, restored when it returns
+  =/  pad=@t  (jstr:clanker input 'pad')
+  =?  p.e  !=('' pad)  (set-pad:rcp-lib p.e pad)
   ::  the moved frame stays on the stack even when it has ended: +run
   ::  pops it after this batch and writes the line; here the model is
   ::  told where that leaves it

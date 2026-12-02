@@ -339,7 +339,9 @@ export const panes = (function () {
           var rl = el('a', 'aim');
           rl.textContent = 'runs the recipe ' + st.recipe + ' →';
           rl.href = '#';
-          rl.addEventListener('click', function (e) { e.preventDefault(); if (opts.onNavigate) opts.onNavigate('./' + st.recipe + '.json', 'file', { name: st.recipe }); });
+          // sibling in the same recipes/ dir: replace this recipe's filename,
+          // don't append (the host treats the file url as a dir otherwise)
+          rl.addEventListener('click', function (e) { e.preventDefault(); if (opts.onNavigate) opts.onNavigate((opts.url || '').replace(/[^/]*$/, st.recipe + '.json'), 'file', { name: st.recipe }); });
           card.appendChild(rl);
         } else {
           var am = el('div', 'aim');

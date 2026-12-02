@@ -134,6 +134,7 @@
       spent=(map @t @ud)
       dwell=@ud
       run=@ud
+      pad=@t
   ==
 ::  a chat's runs, nested: the recipe it is on, inside the recipe that
 ::  was on when that one was entered. Top first. Entering pushes; a
@@ -211,7 +212,7 @@
 ++  enter
   |=  [=recipe level=@t]
   ^-  state
-  [name.recipe level start.recipe | ~ 0 0]
+  [name.recipe level start.recipe | ~ 0 0 '']
 ::  +tick: spend one message. Called once per request, before the tip is
 ::  rendered, so what the agent reads is what it has left.
 ::
@@ -359,6 +360,7 @@
       ["step-input" (labeled "INPUT " ?~(st ~ input.u.st))]
       ["step-output" (labeled "OUTPUT" ?~(st ~ output.u.st))]
       ["asked" ?:(asked.state (say frags %'asked' ~) "")]
+      ["pad" (pad-block pad.state)]
       ["arrows" (arrows-block frags recipe state)]
   ==
 ::  +within: the frames beneath this run, one line each.
@@ -369,7 +371,26 @@
   %-  zing
   %+  turn  outer
   |=  o=state
-  (say frags %'within' ~[["name" (trip name.o)] ["step" (trip step.o)] ["level" (trip level.o)]])
+  (say frags %'within' ~[["name" (trip name.o)] ["step" (trip step.o)] ["level" (trip level.o)] ["pad" (pad-line pad.o)]])
+::  +pad-cap: the scratchpad's ceiling in characters — a frame's working
+::  notes, not a document. +set-pad writes a frame's pad, capped. +pad-block
+::  renders the live frame's pad under its step; +pad-line a buried frame's
+::  beside its WITHIN line, so the agent sees its notes up the whole stack.
+::
+++  pad-cap  2.000
+++  set-pad
+  |=  [=state pad=@t]
+  ^-  ^state
+  state(pad (crip (scag pad-cap (trip pad))))
+++  pad-block
+  |=  pad=@t
+  ^-  tape
+  ?:  =('' pad)  ""
+  ;:(weld "PAD\0a" (trip pad) "\0a")
+++  pad-line
+  |=  pad=@t
+  ^-  tape
+  ?:(=('' pad) "" (weld "\0a    " (trip pad)))
 ::  +step-line: the budget readout. A dash is unbudgeted, not zero.
 ::
 ++  step-line
@@ -436,6 +457,7 @@
       ['asked' b+asked.state]
       ['dwell' (numb:enjs:format dwell.state)]
       ['run' (numb:enjs:format run.state)]
+      ['pad' s+pad.state]
       :-  'spent'
       %-  pairs:enjs:format
       %+  turn  ~(tap by spent.state)
@@ -460,6 +482,7 @@
       (spent-of (~(get by p.jon) 'spent'))
       (jnum jon 'dwell' 0)
       (jnum jon 'run' 0)
+      (jstr jon 'pad')
   ==
 ::
 ++  spent-of
