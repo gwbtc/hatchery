@@ -115,7 +115,7 @@
   ;<  [=from:fiber:nexus =sage:tarball]  bind:m  take-poke-from:io
   =/  jon=json  (fall (mole |.(!<(json q.sage))) *json)
   ?.  ?=([%o *] jon)  $
-  =/  id=@t  (~(get-string jo:json-utils jon) 'id')
+  =/  id=@t  (~(gut-string jo:json-utils jon) 'id' '')
   =/  body=(unit json)  (~(get by p.jon) 'body')
   ?:  |(=('' id) ?=(~ body))
     ~&  >>>  "%typesafe: poke missing id or body"
@@ -141,9 +141,9 @@
   ^-  form:m
   ;<  own=json  bind:m  (get-state-as:io ,json)
   ?.  ?=([%o *] own)  stay:m
-  ?.  =('pending' (~(get-string jo:json-utils own) 'status'))  stay:m
+  ?.  =('pending' (~(gut-string jo:json-utils own) 'status' ''))  stay:m
   =/  request=(unit json)  (~(get by p.own) 'request')
-  =/  caller=@t  (~(get-string jo:json-utils own) 'from')
+  =/  caller=@t  (~(gut-string jo:json-utils own) 'from' '')
   ?~  request  stay:m
   ;<  cfg=[key=@t model=@t]  bind:m  read-config
   ?:  =('' key.cfg)
@@ -191,9 +191,9 @@
   =/  usage=(unit json)  (~(get by p.resp) 'usage')
   ?~  usage  (pure:m ~)
   ?.  ?=(%o -.u.usage)  (pure:m ~)
-  =/  in-tok=@ud   (~(get-number jo:json-utils u.usage) 'input_tokens' 0)
-  =/  out-tok=@ud  (~(get-number jo:json-utils u.usage) 'output_tokens' 0)
-  =/  model=@t  (~(get-string jo:json-utils resp) 'model')
+  =/  in-tok=@ud   (~(gut-number jo:json-utils u.usage) 'input_tokens' %ud 0)
+  =/  out-tok=@ud  (~(gut-number jo:json-utils u.usage) 'output_tokens' %ud 0)
+  =/  model=@t  (~(gut-string jo:json-utils resp) 'model' '')
   ::  stamp the DOLLAR cost now, at the rate in force at call time
   ;<  urates=(unit json)  bind:m
     (peek-as:io (cord-to-road:tarball '../rates.json') ,json)
@@ -217,9 +217,9 @@
     ==
   =/  new=json
     %-  pairs:enjs:format
-    :~  ['input-tokens' (numb:enjs:format (add in-tok (~(get-number jo:json-utils cur) 'input-tokens' 0)))]
-        ['output-tokens' (numb:enjs:format (add out-tok (~(get-number jo:json-utils cur) 'output-tokens' 0)))]
-        ['requests' (numb:enjs:format (add 1 (~(get-number jo:json-utils cur) 'requests' 0)))]
+    :~  ['input-tokens' (numb:enjs:format (add in-tok (~(gut-number jo:json-utils cur) 'input-tokens' %ud 0)))]
+        ['output-tokens' (numb:enjs:format (add out-tok (~(gut-number jo:json-utils cur) 'output-tokens' %ud 0)))]
+        ['requests' (numb:enjs:format (add 1 (~(gut-number jo:json-utils cur) 'requests' %ud 0)))]
         ['calls' [%a (scag 500 `(list json)`[entry old-calls])]]
     ==
   (over:io usage-road [[/ %json] new])
@@ -269,7 +269,7 @@
     ?~(best ~ (~(get by p.rates) u.best))
   ?~  ent  0
   ?.  ?=([%o *] u.ent)  0
-  (parse-hundredths (~(get-string jo:json-utils u.ent) 'in'))
+  (parse-hundredths (~(gut-string jo:json-utils u.ent) 'in' ''))
 ::  +parse-hundredths: '42.00' -> 4200; tolerant of missing decimals
 ::
 ++  parse-hundredths
@@ -288,8 +288,8 @@
   ;<  ucfg=(unit json)  bind:m  (peek-as:io [%| 1 %& / %'config.json'] ,json)
   =/  cfg=json  (fall ucfg *json)
   ?.  ?=([%o *] cfg)  (pure:m ['' 'jev-latest'])
-  =/  model=@t  (~(get-string jo:json-utils cfg) 'model')
-  (pure:m [(~(get-string jo:json-utils cfg) 'api-key') ?:(=('' model) 'jev-latest' model)])
+  =/  model=@t  (~(gut-string jo:json-utils cfg) 'model' '')
+  (pure:m [(~(gut-string jo:json-utils cfg) 'api-key' '') ?:(=('' model) 'jev-latest' model)])
 ++  reply         reply:web:nw
 ++  send-json     send-json:web:nw
 ++  serve-static  serve-static:web:nw
@@ -338,12 +338,12 @@
       %+  skim  (file-entries calls)
       |=([nam=@ta =sang:tarball] =('pending' (call-status sang)))
     ;<  ucfg=(unit json)  bind:m  (peek-as:io [%| 1 %& / %'config.json'] ,json)
-    =/  synced=@ud  ?~(ucfg 0 (~(get-number jo:json-utils u.ucfg) 'models-synced' 0))
+    =/  synced=@ud  ?~(ucfg 0 (~(gut-number jo:json-utils u.ucfg) 'models-synced' %ud 0))
     %+  send-json  eyre-id
     %-  pairs:enjs:format
     :~  ['keySet' b+!=('' key.cfg)]
         ['model' s+model.cfg]
-        ['requests' (numb:enjs:format (~(get-number jo:json-utils usage) 'requests' 0))]
+        ['requests' (numb:enjs:format (~(gut-number jo:json-utils usage) 'requests' %ud 0))]
         ['pending' (numb:enjs:format pending)]
         ['models' (numb:enjs:format models)]
         ['syncedAt' (numb:enjs:format synced)]
@@ -408,11 +408,11 @@
       %+  roll  items
       |=  [mod=json acc=(map @t json)]
       ?.  ?=([%o *] mod)  acc
-      =/  id=@t  =/(i (~(get-string jo:json-utils mod) 'id') ?:(=('' i) (~(get-string jo:json-utils mod) 'name') i))
+      =/  id=@t  =/(i (~(gut-string jo:json-utils mod) 'id' '') ?:(=('' i) (~(gut-string jo:json-utils mod) 'name' '') i))
       ?:  =('' id)  acc
       %+  ~(put by acc)  id
       %-  pairs:enjs:format
-      :~  ['description' s+(~(get-string jo:json-utils mod) 'description')]
+      :~  ['description' s+(~(gut-string jo:json-utils mod) 'description' '')]
           ['released' (fall (~(get by p.mod) 'release_date') (fall (~(get by p.mod) 'released_at') s+''))]
       ==
     ;<  ~  bind:m  (over:io [%| 1 %& / %'models.json'] [[/ %json] `json`[%o models]])
@@ -450,7 +450,7 @@
     =/  jon=(unit json)  (post-json req)
     ?~  jon  (reply eyre-id 400 'json body required')
     ?.  ?=([%o *] u.jon)  (reply eyre-id 400 'object required')
-    =/  id=@t  (~(get-string jo:json-utils u.jon) 'id')
+    =/  id=@t  (~(gut-string jo:json-utils u.jon) 'id' '')
     ?:  =('' id)  (reply eyre-id 400 'id required')
     ;<  *  bind:m
       (cull-soft:io [%| 1 %& /calls (crip "{(trip id)}.json")])
