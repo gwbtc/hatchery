@@ -1,19 +1,23 @@
 /&  raw  /lib/pytz/
 :: helper structures and functions
 ::
-=/  files=(map @tas wain)
+::  +files: each data file's text, keyed by name without its .txt. the
+::  text stays one cord until a zone is asked for: splitting all 600
+::  files into lines here would put that work on every build.
+::
+=/  files=(map @tas @t)
   =/  nod=(map @ta mime)  (need fil.raw)
-  %-  ~(gas by *(map @tas wain))
+  %-  ~(gas by *(map @tas @t))
   %+  turn  ~(tap by nod)
   |=  [name=@ta =mime]
-  ^-  [@tas wain]
+  ^-  [@tas @t]
   =/  t=tape  (trip name)
   =/  len=@ud  (lent t)
   =/  key=@tas
     ?:  &((gth len 4) =(".txt" (slag (sub len 4) t)))
       (crip (scag (sub len 4) t))
     name
-  [key (to-wain:format q.q.mime)]
+  [key q.q.mime]
 =>  |%
     +$  dext     [i=@ud d=@da]  :: indexed time
     +$  delta    [sign=? d=@dr] :: positive or negative offset
@@ -85,7 +89,7 @@
 =>  |%
     :: version of pytz python library used to generate dataset
     ::
-    ++  version  `@t`(snag 0 (~(got by files) %version))
+    ++  version  `@t`(snag 0 (to-wain:format (~(got by files) %version)))
     ::
     +$  rule  [offset=delta name=@t]
     +$  zone  ((mop @da rule) lth)
@@ -158,25 +162,11 @@
       ;<  m=@ud   bind  (exact-dem 2)
       (easy `delta`[sign (add (mul h ~h1) (mul m ~m1))])
     --
-:: materialize the timezones
+::  +names: every zone name. zones are parsed one at a time, on first
+::  use, by +load-zone below; parsing all 600 here took about 7 s on
+::  every build of every desk that imports this library.
 ::
-=/  names=(list @t)  (~(got by files) %names)
-=/  zones=(map @t zone)
-  %-  ~(gas by *(map @t zone))
-  =/  idx=@ud  1
-  =/  total=@ud  (lent names)
-  ^-  (list [@t zone])
-  |-
-  ?~  names
-    ~&  >  "timezones were successfully loaded!"
-    ~
-  ::  ~&  >>  "loading timezone [{(numb idx)}/{(numb total)}]: {(trip i.names)}"
-  :_  $(idx +(idx), names t.names)
-  :-  i.names
-  %+  gas:zon  *zone
-  %-  parse-zone-rows
-  %-  ~(got by files)
-  (to-filename i.names)
+=/  names=(list @t)  (to-wain:format (~(got by files) %names))
 :: timezone conversion core
 ::
 |%
@@ -184,10 +174,19 @@
 ::
 ++  zone-names
   ^-  (list @t)
-  (sort ~(tap in ~(key by zones)) aor)
+  (sort names aor)
+::  +load-zone: parse one zone's data file. crashes on an unknown name.
+::
+++  load-zone
+  |=  name=@t
+  ^-  zone
+  %+  gas:zon  *zone
+  %-  parse-zone-rows
+  %-  to-wain:format
+  (~(got by files) (to-filename name))
 ++  zn
   |_  name=@t
-  ++  zone   (~(got by zones) name)
+  ++  zone   ~+((load-zone name))
   ::
   ++  active-rule
     |=  utc-time=@da
