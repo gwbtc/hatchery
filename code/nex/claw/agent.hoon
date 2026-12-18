@@ -1172,7 +1172,7 @@
   ?+  in  [%skip ~]
       ~  [%wait ~]
       [~ %veto *]
-    [%fail (veto-error:io dart.u.in)]
+    [%fail ~[leaf+"vetoed on wire {(spud wire.u.in)}"]]
       [~ %poke * *]
     ?:  =([/ %timer-wake] p.sage.u.in)
       [%skip ~]
@@ -1768,7 +1768,7 @@
   ?+  in  [%skip ~]
       ~  [%wait ~]
       [~ %veto *]
-    [%fail (veto-error:io dart.u.in)]
+    [%fail ~[leaf+"vetoed on wire {(spud wire.u.in)}"]]
       [~ %poke * *]
     =/  jon=json  (fall (mole |.(!<(json q.sage.u.in))) *json)
     ?.  ?=(%o -.jon)  [%skip ~]
@@ -1847,7 +1847,7 @@
   ?+  in  [%skip ~]
       ~  [%wait ~]
       [~ %veto *]
-    [%fail (veto-error:io dart.u.in)]
+    [%fail ~[leaf+"vetoed on wire {(spud wire.u.in)}"]]
       [~ %poke * *]
     =/  jon=json  (fall (mole |.(!<(json q.sage.u.in))) *json)
     ?.  ?=(%o -.jon)  [%skip ~]
@@ -3597,7 +3597,7 @@
     =/  child-sig-road=road:tarball
       (agent-road (crip "{pfx}/chats/main/chat.json"))
     ;<  ~  bind:m
-      (send-dart:io [%node /spawn-task child-sig-road %poke [[/ %json] !>(msg-json)]])
+      (tell:io /spawn-task child-sig-road %poke [[/ %json] !>(msg-json)])
     ::  ack -- store pfx in data so we can resume on restart
     =/  ack-data=json
       %-  pairs:enjs:format

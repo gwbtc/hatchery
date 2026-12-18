@@ -51,7 +51,7 @@
   ;<  ~  bind:m  (replace:io new-state)
   =/  reply-road=road:tarball  [%| p.from %& q.from]
   ;<  ~  bind:m
-    (send-dart:io [%node /reply reply-road [%poke [[/ %json] result-json]]])
+    (tell:io /reply reply-road [%poke [[/ %json] result-json]])
   $
 ::
 ++  results-to-json

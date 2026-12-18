@@ -313,7 +313,7 @@
   :+  ~  q.state
   ?+  in  [%skip ~]
     ~              [%wait ~]
-    [~ %veto *]    [%fail (veto-error:io dart.u.in)]
+    [~ %veto *]    [%fail ~[leaf+"vetoed on wire {(spud wire.u.in)}"]]
     [~ %poke * *]  [%done ~]
   ==
 ::  +take-poke-or-wake: wake on a real poke or on our own alarm,
@@ -328,7 +328,7 @@
   :+  ~  q.state
   ?+  in  [%skip ~]
       ~  [%wait ~]
-      [~ %veto *]  [%fail (veto-error:io dart.u.in)]
+      [~ %veto *]  [%fail ~[leaf+"vetoed on wire {(spud wire.u.in)}"]]
       [~ %poke * *]
     ?:  =([/ %http-response] p.sage.u.in)  [%skip ~]
     ?.  =([/ %timer-wake] p.sage.u.in)  [%done ~]
@@ -350,7 +350,7 @@
   :+  ~  q.state
   ?+  in  [%skip ~]
       ~  [%wait ~]
-      [~ %veto *]  [%fail (veto-error:io dart.u.in)]
+      [~ %veto *]  [%fail ~[leaf+"vetoed on wire {(spud wire.u.in)}"]]
       [~ %poke * *]
     ?:  =([/ %http-response] p.sage.u.in)
       =/  resp  !<(client-response:iris q.sage.u.in)

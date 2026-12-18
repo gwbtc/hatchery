@@ -93,7 +93,7 @@
   ?+  in  [%skip ~]
       ~  [%wait ~]
       [~ %veto *]
-    [%fail (veto-error:io dart.u.in)]
+    [%fail ~[leaf+"vetoed on wire {(spud wire.u.in)}"]]
       [~ %news * *]
     ?.  =(news-wire wire.u.in)
       [%skip ~]

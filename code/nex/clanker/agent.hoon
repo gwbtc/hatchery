@@ -222,7 +222,7 @@
   ;<  ~  bind:m  (ensure-turn rail chat)
   ;<  =wire  bind:m  (nonce:io /turn)
   =/  sig=road:tarball  (nex-road:io rail [%& [%chats `@ta`chat ~] %'turn.sig'])
-  (send-dart:io %node wire sig %poke [[/ %json] jon])
+  (tell:io wire sig %poke [[/ %json] jon])
 ::  +serve-chat: a chat's process, chats/<c>/turn.sig. It resumes its
 ::  own open turn as it rises, then takes the pokes main.sig forwards:
 ::  {message} runs a turn; an interrupt that lands idle cancels a pending
@@ -1010,7 +1010,7 @@
   :+  ~  q.state
   ?+  in  [%skip ~]
       ~  [%wait ~]
-      [~ %veto *]  [%fail (veto-error:io dart.u.in)]
+      [~ %veto *]  [%fail ~[leaf+"vetoed on wire {(spud wire.u.in)}"]]
       [~ %poke * *]
     =/  jon=json  (fall (mole |.(!<(json q.sage.u.in))) *json)
     ?.  ?=([%a *] jon)  [%skip ~]

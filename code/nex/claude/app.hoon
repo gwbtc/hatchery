@@ -249,7 +249,7 @@
   ::  Dart vetoed by sandbox
   ::
       %veto
-    ~&  >>>  [%claude-veto dart.ev]
+    ~&  >>>  [%claude-veto wire.ev]
     $
   ==
 ::  Claude conversation turn — call API, parse response, dispatch
@@ -488,7 +488,7 @@
     ;<  ~  bind:m
       (replace:io `registry`reg(slots (~(put by slots.reg) u.keep-id ['drop' api-path])))
     =/  keep-wire=wire  /slot/(scot %ud u.keep-id)
-    (send-dart:io %node keep-wire road %drop ~)
+    (tell:io keep-wire road %drop ~)
   ::  keep — check for duplicate
   ::
   ?:  =(act 'keep')
@@ -502,7 +502,7 @@
     =/  slot-wire=wire  /slot/(scot %ud id)
     ;<  ~  bind:m
       (replace:io `registry`reg(nex +(id), slots (~(put by slots.reg) id [act api-path])))
-    (send-dart:io %node slot-wire road %keep ~)
+    (tell:io slot-wire road %keep ~)
   ::  All other actions — allocate slot, fire dart
   ::
   =/  id=@ud  nex.reg
@@ -515,28 +515,28 @@
     %-  append-to-msgs  :+  msg-road  'user'
     (rap 3 ~['<api action="' act '" path="' api-path '">ERROR: Unknown action. Valid: file, kids, tree, sand, weir, keep, drop, make, over, rmf, dir, rmd, poke, diff, setweir, rmweir</api>'])
   ::  reads
-      %'file'   (send-dart:io %node slot-wire road %peek ~ ~ %.y)
-      %'kids'   (send-dart:io %node slot-wire road %peek ~ ~ %.y)
-      %'tree'   (send-dart:io %node slot-wire road %peek ~ ~ %.y)
-      %'sand'   (send-dart:io %node slot-wire road %peek ~ ~ %.y)
-      %'weir'   (send-dart:io %node slot-wire road %peek ~ ~ %.y)
+      %'file'   (tell:io slot-wire road %peek ~ ~ %.y)
+      %'kids'   (tell:io slot-wire road %peek ~ ~ %.y)
+      %'tree'   (tell:io slot-wire road %peek ~ ~ %.y)
+      %'sand'   (tell:io slot-wire road %peek ~ ~ %.y)
+      %'weir'   (tell:io slot-wire road %peek ~ ~ %.y)
   ::  writes
       %'make'
     =/  =mime  [/text/plain (as-octs:mimes:html body)]
-    (send-dart:io %node slot-wire road %make %.n %.n |+[[[/ %mime] mime] ~])
+    (tell:io slot-wire road %make %.n %.n |+[[[/ %mime] mime] ~])
       %'dir'
-    (send-dart:io %node slot-wire road %make %.n %.n &+[`[~ ~ %.n ~] ~])
+    (tell:io slot-wire road %make %.n %.n &+[`[~ ~ %.n ~] ~])
       %'over'
     =/  =mime  [/text/plain (as-octs:mimes:html body)]
-    (send-dart:io %node slot-wire road %make %.y %.n |+[[[/ %mime] !>(mime)] ~])
-      %'rmf'   (send-dart:io %node slot-wire road %cull ~)
-      %'rmd'   (send-dart:io %node slot-wire road %cull ~)
+    (tell:io slot-wire road %make %.y %.n |+[[[/ %mime] !>(mime)] ~])
+      %'rmf'   (tell:io slot-wire road %cull ~)
+      %'rmd'   (tell:io slot-wire road %cull ~)
       %'poke'
     =/  =mime  [/text/plain (as-octs:mimes:html body)]
-    (send-dart:io %node slot-wire road %poke [[/ %mime] !>(mime)])
+    (tell:io slot-wire road %poke [[/ %mime] !>(mime)])
       %'diff'
     =/  =mime  [/text/plain (as-octs:mimes:html body)]
-    (send-dart:io %node slot-wire road %make %.y %.n |+[[[/ %mime] !>(mime)] ~])
+    (tell:io slot-wire road %make %.y %.n |+[[[/ %mime] !>(mime)] ~])
       %'setweir'
     =/  jon=(unit json)  (de:json:html body)
     ?~  jon
@@ -547,9 +547,9 @@
     ?:  ?=(%| -.parsed)
       ;<  ~  bind:m  (replace:io `registry`new-reg(slots (~(del by slots.reg) id)))
       (append-to-msgs msg-road 'user' (rap 3 ~['<api action="setweir" path="' api-path '">ERROR: Invalid weir JSON</api>']))
-    (send-dart:io %node slot-wire road %sand `p.parsed)
+    (tell:io slot-wire road %sand `p.parsed)
       %'rmweir'
-    (send-dart:io %node slot-wire road %sand ~)
+    (tell:io slot-wire road %sand ~)
   ==
 ::  Multiplex ALL events — pokes, responses, subscriptions
 ::
@@ -562,7 +562,7 @@
       [%sand =wire err=(unit tang)]
       [%news =wire =wave:nexus]
       [%fell =wire]
-      [%veto =dart:nexus]
+      [%veto =wire]
   ==
 ++  take-main-event
   =/  m  (fiber:fiber:nexus ,main-event)
@@ -582,7 +582,7 @@
       [~ %sand * *]   [%done %sand wire.u.in err.u.in]
       [~ %news * *]   [%done %news wire.u.in wave.u.in]
       [~ %fell *]     [%done %fell wire.u.in]
-      [~ %veto *]     [%done %veto dart.u.in]
+      [~ %veto *]     [%done %veto wire.u.in]
   ==
 ++  system-prompt
   ^~
@@ -846,7 +846,7 @@
   =/  m  (fiber:fiber:nexus ,~)
   ^-  form:m
   =/  act=@t  'keep'
-  ?.  !?=(?(%none %miss %veto %tomb) -.view)
+  ?.  !?=(?(%none %miss %veto) -.view)
     (append-to-msgs msg-road 'user' (rap 3 ~['<api action="' act '" path="' api-path '">ERROR</api>']))
   ?-    -.view
       %none
@@ -855,8 +855,6 @@
     (append-to-msgs msg-road 'user' (rap 3 ~['<api action="' act '" path="' api-path '">MISS — data expired, retrying</api>']))
       %veto
     (append-to-msgs msg-road 'user' (rap 3 ~['<api action="' act '" path="' api-path '">BLOCKED — no permission</api>']))
-      %tomb
-    (append-to-msgs msg-road 'user' (rap 3 ~['<api action="' act '" path="' api-path '">TOMBSTONED — data removed</api>']))
       %file
     ;<  content=@t  bind:m  (sage-to-txt (need-sage:tarball sang.view))
     =/  rev=@ud  ud.cass.view
